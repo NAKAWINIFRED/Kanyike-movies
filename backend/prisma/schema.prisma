@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+  
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+enum ContentType {
+  MOVIE
+  SERIES
+}
+
+model User {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  password     String
+  createdAt    DateTime       @default(now())
+  watchHistory WatchHistory[]
+}
+
+model Movie {
+  id           String         @id @default(uuid())
+  title        String
+  description  String
+  thumbnailUrl String
+  trailerUrl   String?
+  type         ContentType
+  releaseYear  Int
+  duration     Int?
+  genres       Genre[]        @relation("MovieGenres")
+  episodes     Episode[]
+  watchHistory WatchHistory[]
+  createdAt    DateTime       @default(now())
+}
+
+model Episode {
+  id            String   @id @default(uuid())
+  movieId       String
+  movie         Movie    @relation(fields: [movieId], references: [id])
+  title         String
+  episodeNumber Int
+  duration      Int
+  videoUrl      String
+  createdAt     DateTime @default(now())
+
+  watchHistories WatchHistory[]
+}
+
+model Genre {
+  id     String  @id @default(uuid())
+  name   String  @unique
+  movies Movie[] @relation("MovieGenres")
+}
+
+model WatchHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  movieId   String
+  episodeId String?
+  progress  Int
+  completed Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id])
+  movie   Movie    @relation(fields: [movieId], references: [id])
+  episode Episode? @relation(fields: [episodeId], references: [id]) // only once!
+
+  @@unique([userId, movieId, episodeId])
+
+}
